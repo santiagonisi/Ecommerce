@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import { Pool } from "pg";
-import { createStoreForUser, listStoresForUser } from "./stores";
+import {
+  createStoreForUser,
+  getStoreForUser,
+  listStoresForUser,
+  updateStoreSettingsForUser,
+} from "./stores";
 
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL es obligatorio para las pruebas de base de datos");
@@ -48,4 +53,61 @@ test("no deja tiendas huérfanas si no se puede asociar al dueño", async () => 
 test("rechaza identificadores duplicados o inválidos", async () => {
   await assert.rejects(createStoreForUser(pool, userIds[0], "Duplicada", `a-${runId}`));
   await assert.rejects(createStoreForUser(pool, userIds[0], "Inválida", "Mayúsculas y espacios"));
+});
+
+test("solo el dueño puede cambiar la configuración de entrega de una tienda", async () => {
+  const slug = `settings-${runId}`;
+  const store = await createStoreForUser(pool, userIds[0], "Tienda configurable", slug, {
+    description: "Productos hechos localmente.",
+    contactEmail: "ventas@example.test",
+    contactPhone: null,
+    pickupEnabled: false,
+    shippingEnabled: true,
+    shippingCost: "1250.50",
+    pickupInstructions: "",
+    shippingInstructions: "Despachamos en 24 horas.",
+  });
+  storeIds.push(store.id);
+
+  const unauthorized = await updateStoreSettingsForUser(
+    pool,
+    userIds[1],
+    slug,
+    "Nombre cambiado",
+    {
+      description: "",
+      contactEmail: null,
+      contactPhone: null,
+      pickupEnabled: true,
+      shippingEnabled: false,
+      shippingCost: "0",
+      pickupInstructions: "",
+      shippingInstructions: "",
+    },
+  );
+  assert.equal(unauthorized, null);
+
+  const updated = await updateStoreSettingsForUser(
+    pool,
+    userIds[0],
+    slug,
+    "Tienda actualizada",
+    {
+      description: "Productos hechos localmente.",
+      contactEmail: "ventas@example.test",
+      contactPhone: null,
+      pickupEnabled: false,
+      shippingEnabled: true,
+      shippingCost: "1250.50",
+      pickupInstructions: "",
+      shippingInstructions: "Despachamos en 24 horas.",
+    },
+  );
+  assert.equal(updated?.name, "Tienda actualizada");
+
+  const details = await getStoreForUser(pool, userIds[0], slug);
+  assert.equal(details?.shippingEnabled, true);
+  assert.equal(details?.shippingCost, "1250.50");
+  assert.equal(details?.shippingInstructions, "Despachamos en 24 horas.");
+  assert.equal(await getStoreForUser(pool, userIds[1], slug), null);
 });

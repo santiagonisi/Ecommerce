@@ -19,7 +19,9 @@ validar las pruebas de lanzamiento.
 
 - **Cuentas:** registro, inicio/cierre de sesión, verificación de correo y
   recuperación de contraseña.
-- **Tiendas, catálogo, pedidos y pagos:** en desarrollo.
+- **Tiendas:** alta con enlace único, datos de contacto y configuración de
+  retiro/envío. Solo el dueño puede cambiar la configuración de su tienda.
+- **Catálogo, vidriera pública, pedidos y pagos:** en desarrollo.
 - **Producción:** requiere credenciales y configuración de correo, Mercado Pago,
   base de datos, alojamiento, dominio, monitoreo y copias de seguridad.
 

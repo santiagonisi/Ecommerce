@@ -38,18 +38,25 @@ async function DashboardContent() {
         <h1 id="dashboard-title">Hola, {session.user.name}</h1>
         <p className="muted">Desde acá vas a administrar tus tiendas y ventas.</p>
         <div className="dashboard-card">
-          <h2>Tus tiendas</h2>
+          <div className="dashboard-card-heading">
+            <h2>Tus tiendas</h2>
+            <Link className="button button--primary" href="/dashboard/stores/new">
+              Crear tienda
+            </Link>
+          </div>
           {stores.length > 0 ? (
             <ul className="store-list">
               {stores.map((store) => (
                 <li key={store.id}>
-                  <strong>{store.name}</strong>
-                  <span>/{store.slug}</span>
+                  <Link href={`/dashboard/stores/${encodeURIComponent(store.slug)}`}>
+                    <strong>{store.name}</strong>
+                    <span>/{store.slug}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="muted">Todavía no tenés tiendas asociadas.</p>
+            <p className="muted">Todavía no tenés tiendas asociadas. Creá una para empezar.</p>
           )}
         </div>
       </section>
