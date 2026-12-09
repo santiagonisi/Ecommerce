@@ -18,7 +18,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function slugifyStoreName(value: string): string {
+export function slugify(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -28,6 +28,8 @@ export function slugifyStoreName(value: string): string {
     .slice(0, 63)
     .replace(/-+$/g, "");
 }
+
+export const slugifyStoreName = slugify;
 
 export function parseStoreInput(input: unknown, slugRequired: boolean): StoreInputResult {
   if (!isRecord(input)) {
@@ -43,6 +45,7 @@ export function parseStoreInput(input: unknown, slugRequired: boolean): StoreInp
   const shippingInstructions = text(input.shippingInstructions);
   const pickupEnabled = input.pickupEnabled;
   const shippingEnabled = input.shippingEnabled;
+  const isPublished = input.isPublished;
   const shippingCost = text(input.shippingCost) || "0";
 
   if (name.length < 1 || name.length > 120) {
@@ -62,6 +65,9 @@ export function parseStoreInput(input: unknown, slugRequired: boolean): StoreInp
   }
   if (typeof pickupEnabled !== "boolean" || typeof shippingEnabled !== "boolean") {
     return { success: false, error: "Elegí al menos una opción de entrega." };
+  }
+  if (typeof isPublished !== "boolean") {
+    return { success: false, error: "El estado de publicación no es válido." };
   }
   if (!pickupEnabled && !shippingEnabled) {
     return { success: false, error: "Elegí retiro, envío o ambas opciones." };
@@ -90,6 +96,7 @@ export function parseStoreInput(input: unknown, slugRequired: boolean): StoreInp
         shippingCost: shippingEnabled ? shippingCost : "0",
         pickupInstructions,
         shippingInstructions,
+        isPublished,
       },
     },
   };

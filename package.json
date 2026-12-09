@@ -11,6 +11,7 @@
     "test:db": "node --env-file-if-exists=.env.local --import tsx --test src/db/*.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
     "better-auth": "^1.7.30",
     "next": "16.4.6",
     "node-pg-migrate": "^7.6.1",

@@ -31,7 +31,22 @@ async function StoreSettingsContent({ params }: StoreSettingsPageProps) {
     <main className="dashboard-page">
       <header className="dashboard-header">
         <Link className="brand" href="/dashboard">Comercio</Link>
-        <Link className="button button--secondary" href="/dashboard">Volver al panel</Link>
+        <nav className="site-nav" aria-label="Acciones de la tienda">
+          <Link className="button button--secondary" href={`/dashboard/stores/${encodeURIComponent(slug)}/products`}>
+            Administrar productos
+          </Link>
+          {store.isPublished && (
+            <Link
+              className="button button--primary"
+              href={`/s/${encodeURIComponent(slug)}`}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              Ver tienda
+            </Link>
+          )}
+          <Link className="button button--secondary" href="/dashboard">Volver al panel</Link>
+        </nav>
       </header>
       <section aria-labelledby="store-title" className="dashboard-content">
         <p className="eyebrow">Configuración de la tienda</p>

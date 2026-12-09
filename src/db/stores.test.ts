@@ -66,6 +66,7 @@ test("solo el dueño puede cambiar la configuración de entrega de una tienda", 
     shippingCost: "1250.50",
     pickupInstructions: "",
     shippingInstructions: "Despachamos en 24 horas.",
+    isPublished: false,
   });
   storeIds.push(store.id);
 
@@ -83,6 +84,7 @@ test("solo el dueño puede cambiar la configuración de entrega de una tienda", 
       shippingCost: "0",
       pickupInstructions: "",
       shippingInstructions: "",
+      isPublished: false,
     },
   );
   assert.equal(unauthorized, null);
@@ -101,6 +103,7 @@ test("solo el dueño puede cambiar la configuración de entrega de una tienda", 
       shippingCost: "1250.50",
       pickupInstructions: "",
       shippingInstructions: "Despachamos en 24 horas.",
+      isPublished: false,
     },
   );
   assert.equal(updated?.name, "Tienda actualizada");

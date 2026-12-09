@@ -15,11 +15,14 @@ export type StoreSettings = {
   shippingCost: string;
   pickupInstructions: string;
   shippingInstructions: string;
+  isPublished: boolean;
 };
 
 export type StoreDetails = Store & StoreSettings & {
   role: "owner" | "staff";
 };
+
+export type PublicStore = Store & Omit<StoreSettings, "isPublished">;
 
 const defaultStoreSettings: StoreSettings = {
   description: "",
@@ -30,6 +33,7 @@ const defaultStoreSettings: StoreSettings = {
   shippingCost: "0",
   pickupInstructions: "",
   shippingInstructions: "",
+  isPublished: false,
 };
 
 export async function createStoreForUser(
@@ -45,8 +49,9 @@ export async function createStoreForUser(
     const result = await client.query<Store>(
       `INSERT INTO stores (
          name, slug, description, contact_email, contact_phone, pickup_enabled,
-         shipping_enabled, shipping_cost, pickup_instructions, shipping_instructions
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         shipping_enabled, shipping_cost, pickup_instructions, shipping_instructions,
+         is_published
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id, name, slug`,
       [
         name,
@@ -59,6 +64,7 @@ export async function createStoreForUser(
         settings.shippingCost,
         settings.pickupInstructions,
         settings.shippingInstructions,
+        settings.isPublished,
       ],
     );
     const store = result.rows[0];
@@ -90,6 +96,7 @@ export async function getStoreForUser(
             stores.shipping_cost::text AS "shippingCost",
             stores.pickup_instructions AS "pickupInstructions",
             stores.shipping_instructions AS "shippingInstructions",
+            stores.is_published AS "isPublished",
             store_members.role
      FROM stores
      INNER JOIN store_members ON store_members.store_id = stores.id
@@ -110,7 +117,8 @@ export async function updateStoreSettingsForUser(
     `UPDATE stores
      SET name = $3, description = $4, contact_email = $5, contact_phone = $6,
          pickup_enabled = $7, shipping_enabled = $8, shipping_cost = $9,
-         pickup_instructions = $10, shipping_instructions = $11
+         pickup_instructions = $10, shipping_instructions = $11,
+         is_published = $12
      WHERE slug = $1 AND EXISTS (
        SELECT 1 FROM store_members
        WHERE store_members.store_id = stores.id
@@ -130,6 +138,7 @@ export async function updateStoreSettingsForUser(
       settings.shippingCost,
       settings.pickupInstructions,
       settings.shippingInstructions,
+      settings.isPublished,
     ],
   );
   return result.rows[0] ?? null;
@@ -145,4 +154,24 @@ export async function listStoresForUser(pool: Pool, userId: string): Promise<Sto
     [userId],
   );
   return result.rows;
+}
+
+export async function getPublishedStoreBySlug(
+  pool: Pool,
+  slug: string,
+): Promise<PublicStore | null> {
+  const result = await pool.query<PublicStore>(
+    `SELECT id, name, slug, description,
+            contact_email AS "contactEmail",
+            contact_phone AS "contactPhone",
+            pickup_enabled AS "pickupEnabled",
+            shipping_enabled AS "shippingEnabled",
+            shipping_cost::text AS "shippingCost",
+            pickup_instructions AS "pickupInstructions",
+            shipping_instructions AS "shippingInstructions"
+     FROM stores
+     WHERE slug = $1 AND is_published = true`,
+    [slug],
+  );
+  return result.rows[0] ?? null;
 }

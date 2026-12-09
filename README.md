@@ -21,7 +21,11 @@ validar las pruebas de lanzamiento.
   recuperación de contraseña.
 - **Tiendas:** alta con enlace único, datos de contacto y configuración de
   retiro/envío. Solo el dueño puede cambiar la configuración de su tienda.
-- **Catálogo, vidriera pública, pedidos y pagos:** en desarrollo.
+- **Catálogo:** productos físicos con precio, stock, publicación y fotos
+  validadas en almacenamiento S3-compatible.
+- **Vidriera pública:** disponible en `/s/<enlace-de-tienda>` cuando el dueño la
+  publica desde la configuración.
+- **Pedidos y pagos:** en desarrollo.
 - **Producción:** requiere credenciales y configuración de correo, Mercado Pago,
   base de datos, alojamiento, dominio, monitoreo y copias de seguridad.
 
@@ -35,6 +39,7 @@ inicial y no contiene la contraseña actual de las nuevas cuentas.
 - npm
 - PostgreSQL 17
 - Un servidor SMTP para enviar verificación y recuperación de cuenta
+- Almacenamiento S3-compatible para cargar fotos de productos
 
 ## Desarrollo local
 
@@ -44,8 +49,12 @@ Copy-Item .env.example .env.local
 ```
 
 Configurar `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` y los valores
-SMTP en `.env.local`. Generar un secreto local aleatorio de al menos 32
-caracteres, por ejemplo:
+SMTP y S3 en `.env.local`. `S3_ENDPOINT` puede quedar vacío para AWS S3; con
+otros proveedores se configura el endpoint compatible. El bucket debe permitir
+lectura pública o estar detrás de un CDN indicado en `S3_PUBLIC_BASE_URL`.
+Las cargas se realizan desde el servidor y aceptan JPEG, PNG y WebP de hasta
+4 MB. Generar un secreto local aleatorio de al menos 32 caracteres, por
+ejemplo:
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"

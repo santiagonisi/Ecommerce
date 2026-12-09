@@ -44,6 +44,7 @@ export function StoreForm({ store }: StoreFormProps) {
   const [contactPhone, setContactPhone] = useState(store?.contactPhone ?? "");
   const [pickupEnabled, setPickupEnabled] = useState(store?.pickupEnabled ?? true);
   const [shippingEnabled, setShippingEnabled] = useState(store?.shippingEnabled ?? false);
+  const [isPublished, setIsPublished] = useState(store?.isPublished ?? false);
   const [shippingCost, setShippingCost] = useState(store?.shippingCost ?? "0");
   const [pickupInstructions, setPickupInstructions] = useState(store?.pickupInstructions ?? "");
   const [shippingInstructions, setShippingInstructions] = useState(store?.shippingInstructions ?? "");
@@ -74,6 +75,7 @@ export function StoreForm({ store }: StoreFormProps) {
             shippingCost: shippingEnabled ? shippingCost : "0",
             pickupInstructions,
             shippingInstructions,
+            isPublished,
           }),
         },
       );
@@ -232,6 +234,17 @@ export function StoreForm({ store }: StoreFormProps) {
           </>
         )}
       </fieldset>
+      <label className="checkbox-label">
+        <input
+          checked={isPublished}
+          onChange={(event) => setIsPublished(event.currentTarget.checked)}
+          type="checkbox"
+        />
+        Publicar la tienda
+      </label>
+      <p className="field-hint">
+        Al publicar, la vidriera y los productos activos quedan visibles para cualquier persona.
+      </p>
       {error && <p className="form-message form-message--error" role="alert">{error}</p>}
       {message && <p className="form-message" role="status">{message}</p>}
       <button className="button button--primary" disabled={pending} type="submit">
