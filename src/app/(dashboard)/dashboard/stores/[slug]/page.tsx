@@ -37,6 +37,9 @@ async function StoreSettingsContent({ params, searchParams }: StoreSettingsPageP
       <header className="dashboard-header">
         <Link className="brand" href="/dashboard">Comercio</Link>
         <nav className="site-nav" aria-label="Acciones de la tienda">
+          <Link className="button button--secondary" href={`/dashboard/stores/${encodeURIComponent(slug)}/orders`}>
+            Ver pedidos
+          </Link>
           <Link className="button button--secondary" href={`/dashboard/stores/${encodeURIComponent(slug)}/products`}>
             Administrar productos
           </Link>

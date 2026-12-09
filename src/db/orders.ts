@@ -99,6 +99,19 @@ async function restoreOrderInventory(
   }
 }
 
+async function enqueueOrderNotification(
+  client: PoolClient,
+  orderId: string,
+  eventKey: string,
+): Promise<void> {
+  await client.query(
+    `INSERT INTO order_notification_outbox (order_id, event_key)
+     VALUES ($1, $2)
+     ON CONFLICT (order_id, event_key) DO NOTHING`,
+    [orderId, eventKey],
+  );
+}
+
 export async function createPendingOrder(
   pool: Pool,
   input: CheckoutInput,
@@ -388,10 +401,12 @@ export async function cancelOrderAndReleaseInventory(
     await restoreOrderInventory(client, orderId);
     await client.query(
       `UPDATE orders
-       SET status = 'cancelled', stock_released_at = now(), updated_at = now()
+       SET status = 'cancelled', fulfillment_status = 'cancelled',
+           stock_released_at = now(), updated_at = now()
        WHERE id = $1`,
       [orderId],
     );
+    await enqueueOrderNotification(client, orderId, "cancelled");
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -469,12 +484,15 @@ export async function applyMercadoPagoPayment(
       payment.collectorId === expectedCollectorId;
 
     if (!paymentMatches || (order.payment_id && order.payment_id !== payment.id)) {
-      await client.query(
+      const updated = await client.query(
         `UPDATE orders
          SET status = 'manual_review', payment_status = $2, updated_at = now()
          WHERE id = $1 AND status <> 'refunded'`,
         [orderId, payment.status],
       );
+      if (updated.rowCount === 1) {
+        await enqueueOrderNotification(client, orderId, "manual_review");
+      }
       await client.query("COMMIT");
       return;
     }
@@ -488,10 +506,11 @@ export async function applyMercadoPagoPayment(
         await client.query(
           `UPDATE orders
            SET status = 'paid', payment_id = $2, payment_status = $3,
-               paid_at = now(), updated_at = now()
+               paid_at = now(), fulfillment_status = 'preparing', updated_at = now()
            WHERE id = $1`,
           [orderId, payment.id, payment.status],
         );
+        await enqueueOrderNotification(client, orderId, "paid");
       } else {
         if (order.status === "pending_payment" && !order.stock_released_at) {
           await restoreOrderInventory(client, orderId);
@@ -503,18 +522,23 @@ export async function applyMercadoPagoPayment(
            WHERE id = $1`,
           [orderId, payment.id, payment.status],
         );
+        await enqueueOrderNotification(client, orderId, "manual_review");
       }
     } else if (payment.status === "rejected" || payment.status === "cancelled") {
       if (order.status === "pending_payment" && !order.stock_released_at) {
         await restoreOrderInventory(client, orderId);
       }
-      await client.query(
+      const updated = await client.query(
         `UPDATE orders
          SET status = 'rejected', payment_id = $2, payment_status = $3,
-             stock_released_at = COALESCE(stock_released_at, now()), updated_at = now()
+             stock_released_at = COALESCE(stock_released_at, now()),
+             fulfillment_status = 'cancelled', updated_at = now()
          WHERE id = $1 AND status = 'pending_payment'`,
         [orderId, payment.id, payment.status],
       );
+      if (updated.rowCount === 1) {
+        await enqueueOrderNotification(client, orderId, "rejected");
+      }
     } else if (payment.status === "refunded" && order.status === "paid") {
       await client.query(
         `UPDATE orders
@@ -522,6 +546,7 @@ export async function applyMercadoPagoPayment(
          WHERE id = $1`,
         [orderId, payment.id, payment.status],
       );
+      await enqueueOrderNotification(client, orderId, "refunded");
     } else if (
       ["pending", "in_process", "authorized"].includes(payment.status) &&
       order.status === "pending_payment" &&
@@ -534,13 +559,16 @@ export async function applyMercadoPagoPayment(
         [orderId, payment.id, payment.status],
       );
     } else if (order.status !== "refunded") {
-      await client.query(
+      const updated = await client.query(
         `UPDATE orders
          SET status = 'manual_review', payment_id = COALESCE(payment_id, $2),
              payment_status = $3, updated_at = now()
          WHERE id = $1`,
         [orderId, payment.id, payment.status],
       );
+      if (updated.rowCount === 1) {
+        await enqueueOrderNotification(client, orderId, "manual_review");
+      }
     }
 
     await client.query("COMMIT");
@@ -566,12 +594,16 @@ export async function expirePendingOrders(pool: Pool): Promise<number> {
     );
     for (const order of expired.rows) {
       await restoreOrderInventory(client, order.id);
-      await client.query(
+      const updated = await client.query(
         `UPDATE orders
-         SET status = 'expired', stock_released_at = now(), updated_at = now()
+         SET status = 'expired', stock_released_at = now(),
+             fulfillment_status = 'cancelled', updated_at = now()
          WHERE id = $1 AND status = 'pending_payment'`,
         [order.id],
       );
+      if (updated.rowCount === 1) {
+        await enqueueOrderNotification(client, order.id, "expired");
+      }
     }
     await client.query("COMMIT");
     return expired.rows.length;

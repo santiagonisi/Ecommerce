@@ -27,6 +27,8 @@ validar las pruebas de lanzamiento.
   publica desde la configuración.
 - **Pedidos y pagos:** carrito, reserva de stock, retiro/envío y Checkout Pro de
   Mercado Pago con conexión OAuth independiente por tienda.
+- **Operación:** panel de pedidos, seguimiento de preparación/entrega y correos
+  transaccionales con reintentos.
 - **Producción:** requiere credenciales y configuración de correo, Mercado Pago,
   base de datos, alojamiento, dominio, monitoreo y copias de seguridad.
 
@@ -103,9 +105,37 @@ registrar `/api/mercado-pago/webhook` en HTTPS. En producción, definir
 
 Las reservas pendientes vencen a las dos horas. Configurar un programador externo
 para invocar `POST /api/jobs/expire-orders` periódicamente con
-`Authorization: Bearer <CRON_SECRET>`. Revisar pedidos con estado de revisión
-manual antes de procesarlos. La plataforma no sustituye conciliación de pagos,
-políticas de devolución ni facturación electrónica.
+`Authorization: Bearer <CRON_SECRET>`. Ejecutar también
+`POST /api/jobs/send-notifications` cada minuto para despachar el outbox de
+correos. Los intentos fallidos se reintentan con espera creciente; revisar
+`order_notification_outbox` para notificaciones que agotaron sus reintentos.
+`GET /api/health` comprueba la conexión a PostgreSQL.
+
+## Preparación del lanzamiento
+
+Antes de habilitar tráfico real:
+
+1. Elegir alojamiento y dominio; configurar HTTPS, variables de entorno y
+   PostgreSQL 17. Ejecutar migraciones antes de iniciar la nueva versión.
+2. Configurar y probar SMTP; probar el bucket S3/CDN desde la vidriera pública.
+3. Configurar Mercado Pago en modo sandbox y completar una compra de punta a
+   punta, incluyendo rechazo, vencimiento, webhook y actualización de entrega.
+4. Configurar ambos cron jobs con un secreto largo y aleatorio. Verificar
+   `/api/health`, la recepción de correos y el flujo de recuperación de cuenta.
+5. Configurar copias automáticas cifradas y ensayar una restauración en un
+   entorno separado. Mantener `PAYMENT_TOKEN_ENCRYPTION_KEY` respaldada de forma
+   segura: sin ella los tokens cifrados no se pueden recuperar.
+6. Revisar pedidos con estado de revisión manual y notificaciones agotadas.
+   Definir políticas de privacidad, devoluciones, atención al cliente y
+   facturación electrónica antes de vender.
+7. Solo después, registrar webhooks/callbacks HTTPS de producción y cambiar
+   `MERCADOPAGO_SANDBOX=false`. No reutilizar credenciales de sandbox.
+
+El repositorio no fija un proveedor de hosting ni configura un dominio,
+monitoreo externo, copias de seguridad ni facturación fiscal. La aplicación no
+debe considerarse lista para cobrar en producción hasta completar esa
+configuración y validar el flujo con credenciales reales en un entorno de
+preproducción.
 
 ## Seguridad y configuración
 

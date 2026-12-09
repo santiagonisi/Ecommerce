@@ -7,6 +7,14 @@ import {
   isStorePaymentConnected,
   saveMercadoPagoAccount,
 } from "./mercadopago";
+import {
+  claimOrderNotifications,
+  getOrderForUser,
+  listOrdersForUser,
+  markOrderNotificationFailed,
+  markOrderNotificationSent,
+  updateOrderFulfillmentForUser,
+} from "./operations";
 import { createProductForUser } from "./products";
 import {
   cancelOrderAndReleaseInventory,
@@ -177,8 +185,8 @@ test("serializes concurrent reservations so stock cannot be oversold", async () 
   assert.equal(stock.rows[0].stock, 1);
 });
 
-test("confirms a verified payment once and releases expired reservations", async () => {
-  const { store, product } = await createPayableStore(2);
+test("confirms payments, advances fulfillment, queues emails, and expires reservations", async () => {
+  const { store, product, userId } = await createPayableStore(2);
   const paidAttempt = await createPendingOrder(
     pool,
     checkoutInput(store.slug, randomUUID(), product.id, 1),
@@ -206,11 +214,62 @@ test("confirms a verified payment once and releases expired reservations", async
     { ...payment, status: "pending" },
     "provider-test",
   );
-  const stillPaid = await pool.query<{ status: string }>(
-    "SELECT status FROM orders WHERE id = $1",
+  const stillPaid = await pool.query<{ status: string; fulfillment_status: string }>(
+    "SELECT status, fulfillment_status FROM orders WHERE id = $1",
     [paidAttempt.order.id],
   );
   assert.equal(stillPaid.rows[0].status, "paid");
+  assert.equal(stillPaid.rows[0].fulfillment_status, "preparing");
+  assert.equal((await getOrderForUser(pool, userId, store.slug, paidAttempt.order.id))?.customerEmail, "customer@example.test");
+  assert.equal(await getOrderForUser(pool, randomUUID(), store.slug, paidAttempt.order.id), null);
+  assert.equal((await listOrdersForUser(pool, userId, store.slug)).length, 1);
+  assert.equal(
+    await updateOrderFulfillmentForUser(
+      pool,
+      userId,
+      store.slug,
+      paidAttempt.order.id,
+      "ready_for_pickup",
+    ),
+    "updated",
+  );
+  assert.equal(
+    await updateOrderFulfillmentForUser(
+      pool,
+      userId,
+      store.slug,
+      paidAttempt.order.id,
+      "shipped",
+    ),
+    "invalid_transition",
+  );
+  assert.equal(
+    await updateOrderFulfillmentForUser(
+      pool,
+      userId,
+      store.slug,
+      paidAttempt.order.id,
+      "completed",
+    ),
+    "updated",
+  );
+  const notifications = await claimOrderNotifications(pool, 20);
+  assert.ok(notifications.some((notification) => notification.eventKey === "paid"));
+  assert.ok(
+    notifications.some((notification) => notification.eventKey === "fulfillment:ready_for_pickup"),
+  );
+  const [failedNotification, ...sentNotifications] = notifications;
+  assert.ok(failedNotification);
+  await markOrderNotificationFailed(pool, failedNotification.id, "SMTPConnectionError");
+  const failedState = await pool.query<{ status: string; attempts: number }>(
+    "SELECT status, attempts FROM order_notification_outbox WHERE id = $1",
+    [failedNotification.id],
+  );
+  assert.equal(failedState.rows[0].status, "pending");
+  assert.equal(failedState.rows[0].attempts, 1);
+  for (const notification of sentNotifications) {
+    await markOrderNotificationSent(pool, notification.id);
+  }
   await applyMercadoPagoPayment(
     pool,
     paidAttempt.order.id,

@@ -1,18 +1,9 @@
-import { timingSafeEqual } from "node:crypto";
 import { expirePendingOrders } from "@/db/orders";
 import { pool } from "@/db/pool";
-
-function isAuthorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  const authorization = request.headers.get("authorization");
-  if (!secret || !authorization?.startsWith("Bearer ")) return false;
-  const provided = Buffer.from(authorization.slice(7));
-  const expected = Buffer.from(secret);
-  return provided.length === expected.length && timingSafeEqual(provided, expected);
-}
+import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 
 export async function POST(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!isAuthorizedCronRequest(request)) {
     return Response.json({ error: "No autorizado." }, { status: 401 });
   }
 

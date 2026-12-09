@@ -416,6 +416,69 @@ h1 {
   color: #236742;
 }
 
+.order-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-list li {
+  border-top: 1px solid #e7ede9;
+  padding-top: 0.75rem;
+}
+
+.order-list li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-decoration: none;
+}
+
+.order-list li a:hover strong {
+  color: #236742;
+}
+
+.order-list li a > span {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.order-list small {
+  color: #65756a;
+  line-height: 1.5;
+}
+
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.order-detail-grid .dashboard-card {
+  margin-top: 0;
+}
+
+.order-detail-grid h2:not(:first-child) {
+  margin-top: 1.75rem;
+}
+
+.order-address {
+  margin: 0 0 1rem;
+  color: #53665b;
+  font-style: normal;
+  line-height: 1.6;
+}
+
+.fulfillment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .storefront-page {
   min-height: 100vh;
   max-width: 80rem;
@@ -800,7 +863,12 @@ h1 {
     align-items: flex-start;
   }
 
+  .dashboard-header {
+    flex-wrap: wrap;
+  }
+
   .site-nav {
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
 
@@ -850,6 +918,10 @@ h1 {
   }
 
   .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .order-detail-grid {
     grid-template-columns: 1fr;
   }
 }
