@@ -6,26 +6,31 @@ import { StoreForm } from "../store-form";
 import { auth } from "@/lib/auth";
 import { pool } from "@/db/pool";
 import { getStoreForUser } from "@/db/stores";
+import { MercadoPagoConnection } from "./mercadopago-connection";
+import { getPaymentConnectionForUser } from "@/db/mercadopago";
 
 type StoreSettingsPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ mercadopago?: string }>;
 };
 
-export default function StoreSettingsPage({ params }: StoreSettingsPageProps) {
+export default function StoreSettingsPage({ params, searchParams }: StoreSettingsPageProps) {
   return (
     <Suspense fallback={<main className="dashboard-page"><p>Preparando la configuración...</p></main>}>
-      <StoreSettingsContent params={params} />
+      <StoreSettingsContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function StoreSettingsContent({ params }: StoreSettingsPageProps) {
+async function StoreSettingsContent({ params, searchParams }: StoreSettingsPageProps) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/sign-in");
 
   const { slug } = await params;
+  const { mercadopago } = await searchParams;
   const store = await getStoreForUser(pool, session.user.id, slug);
   if (!store || store.role !== "owner") notFound();
+  const paymentConnection = await getPaymentConnectionForUser(pool, session.user.id, slug);
 
   return (
     <main className="dashboard-page">
@@ -53,6 +58,14 @@ async function StoreSettingsContent({ params }: StoreSettingsPageProps) {
         <h1 id="store-title">{store.name}</h1>
         <div className="dashboard-card">
           <StoreForm store={store} />
+        </div>
+        <div className="dashboard-card">
+          <h2>Pagos</h2>
+          <MercadoPagoConnection
+            connection={paymentConnection}
+            storeSlug={slug}
+            status={mercadopago}
+          />
         </div>
       </section>
     </main>

@@ -43,6 +43,9 @@ async function StorefrontContent({ params }: StorefrontPageProps) {
       <header className="storefront-header">
         <Link className="brand" href="/">Comercio</Link>
         <Link className="storefront-store-name" href={`/s/${encodeURIComponent(slug)}`}>{store.name}</Link>
+        <Link className="button button--secondary" href={`/s/${encodeURIComponent(slug)}/checkout`}>
+          Carrito
+        </Link>
       </header>
       <section aria-labelledby="store-title" className="storefront-intro">
         <p className="eyebrow">Tienda online</p>

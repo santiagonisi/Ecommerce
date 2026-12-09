@@ -7,6 +7,7 @@ import { pool } from "@/db/pool";
 import { getPublishedProduct } from "@/db/products";
 import { getPublishedStoreBySlug } from "@/db/stores";
 import { getProductImageUrl } from "@/lib/object-storage";
+import { AddToCartButton } from "./add-to-cart-button";
 
 type PublicProductPageProps = {
   params: Promise<{ slug: string; productSlug: string }>;
@@ -73,7 +74,16 @@ async function PublicProductContent({ params }: PublicProductPageProps) {
           <p className={product.stock > 0 ? "stock-status" : "stock-status stock-status--empty"}>
             {product.stock > 0 ? `${product.stock} disponibles` : "Sin stock"}
           </p>
-          <p className="field-hint">Las compras online estarán disponibles próximamente.</p>
+          <AddToCartButton
+            product={{
+              id: product.id,
+              name: product.name,
+              slug: product.slug,
+              price: product.price,
+              stock: product.stock,
+            }}
+            storeSlug={slug}
+          />
         </div>
       </article>
     </main>

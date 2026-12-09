@@ -358,6 +358,19 @@ h1 {
   font-weight: 700;
 }
 
+.form .delivery-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+.delivery-options input {
+  width: 1rem;
+  min-height: 1rem;
+  accent-color: #236742;
+}
+
 .form .checkbox-label {
   display: flex;
   align-items: center;
@@ -408,6 +421,102 @@ h1 {
   max-width: 80rem;
   margin: 0 auto;
   padding: 1.5rem clamp(1.25rem, 5vw, 4rem);
+}
+
+.checkout-content,
+.order-status-page {
+  max-width: 62rem;
+  margin: 3rem auto;
+}
+
+.checkout-content h1,
+.order-status-page h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+
+.checkout-summary,
+.checkout-form {
+  border: 1px solid #d6e2d9;
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: #fff;
+}
+
+.checkout-summary h2,
+.checkout-form h2 {
+  margin-bottom: 1.25rem;
+  font-size: 1.25rem;
+}
+
+.checkout-items {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #e6ece8;
+  padding-bottom: 1rem;
+}
+
+.checkout-items li > span:first-child {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.checkout-items small {
+  color: #65756a;
+}
+
+.checkout-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  font-size: 1.1rem;
+}
+
+.quantity-control {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.quantity-control button {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #cad7ce;
+  border-radius: 0.5rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.cart-actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.cart-actions .form-message a {
+  font-weight: 700;
+}
+
+.order-status-page > .checkout-summary {
+  margin: 2rem 0;
 }
 
 .storefront-header {
@@ -738,5 +847,9 @@ h1 {
   .public-product {
     grid-template-columns: 1fr;
     gap: 1.5rem;
+  }
+
+  .checkout-layout {
+    grid-template-columns: 1fr;
   }
 }
