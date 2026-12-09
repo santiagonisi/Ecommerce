@@ -1,47 +1,80 @@
 # Ecommerce
 
-Plataforma multitienda para negocios en Argentina, desarrollada con Next.js y
-TypeScript. La interfaz está pensada para computadoras y celulares.
+Plataforma multitienda para negocios en Argentina, desarrollada con Next.js,
+TypeScript y PostgreSQL. La experiencia está pensada para computadoras y
+celulares.
+
+## Alcance del producto
+
+Cada comercio tendrá datos y administración independientes, venderá productos
+físicos y podrá configurar retiro o envío. Los pagos se procesarán en la cuenta
+de Mercado Pago de cada comercio. El uso será gratuito inicialmente.
+
+La facturación electrónica y la plataforma de alojamiento todavía deben
+definirse. Este repositorio está en desarrollo; no desplegar en producción antes
+de configurar los servicios externos, completar los flujos comerciales y
+validar las pruebas de lanzamiento.
 
 ## Estado
 
-Esta es la base inicial del proyecto. Todavía no permite registrar comercios,
-publicar productos, realizar compras ni cobrar pagos; no está lista para uso en
-producción.
+- **Cuentas:** registro, inicio/cierre de sesión, verificación de correo y
+  recuperación de contraseña.
+- **Tiendas, catálogo, pedidos y pagos:** en desarrollo.
+- **Producción:** requiere credenciales y configuración de correo, Mercado Pago,
+  base de datos, alojamiento, dominio, monitoreo y copias de seguridad.
 
-La base de datos ya define usuarios, tiendas y sus miembros. La creación de una
-tienda y su asociación con el dueño son atómicas; todavía falta implementar el
-registro, la verificación de correo y la autorización de las operaciones.
+La autenticación usa Better Auth con PostgreSQL. Las contraseñas las gestiona
+Better Auth; `users.password_hash` se conserva por compatibilidad con el esquema
+inicial y no contiene la contraseña actual de las nuevas cuentas.
 
-El alcance acordado incluye tiendas independientes con datos aislados, productos
-físicos, retiro o envío configurado por cada comercio y pagos con Mercado Pago
-en la cuenta de cada negocio. El uso será gratuito inicialmente. PostgreSQL será
-la base de datos. La facturación electrónica aún está pendiente de definición.
+## Requisitos
+
+- Node.js 24
+- npm
+- PostgreSQL 17
+- Un servidor SMTP para enviar verificación y recuperación de cuenta
 
 ## Desarrollo local
 
-Requisitos: Node.js 24, npm y PostgreSQL 17.
-
-```bash
+```powershell
 npm ci
-cp .env.example .env.local
-# Editar DATABASE_URL con los datos de una base de desarrollo.
+Copy-Item .env.example .env.local
+```
+
+Configurar `DATABASE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` y los valores
+SMTP en `.env.local`. Generar un secreto local aleatorio de al menos 32
+caracteres, por ejemplo:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+No usar el secreto de CI en ningún entorno real. Luego:
+
+```powershell
 npm run db:migrate
 npm run dev
 ```
 
-Abrir [http://localhost:3000](http://localhost:3000).
+Abrir [http://localhost:3000](http://localhost:3000). Para probar registro y
+recuperación, el servidor SMTP debe aceptar las credenciales configuradas.
 
-Para comprobar el proyecto:
+## Comprobaciones
 
-```bash
+```powershell
 npm run lint
 npm run build
 npm run test:db
 ```
 
-Las pruebas de base de datos requieren una base de pruebas dedicada con las
-migraciones aplicadas. No usar una base de producción para ejecutarlas.
+Las pruebas de base de datos necesitan una base de pruebas dedicada con todas
+las migraciones aplicadas. No usar una base de producción para ejecutarlas.
 
-No guardar credenciales reales en el repositorio. `.env.example` contiene solo
-un ejemplo local; los demás archivos `.env*` están ignorados por Git.
+## Seguridad y configuración
+
+- No guardar credenciales reales en el repositorio. `.env.example` contiene
+  campos vacíos y los archivos `.env*` están ignorados por Git.
+- Usar HTTPS y secretos distintos por entorno al desplegar.
+- Mantener las migraciones versionadas y ejecutarlas antes de servir tráfico.
+- Configurar límites de uso, monitoreo, alertas y un proceso probado de copia y
+  restauración de la base antes del lanzamiento.

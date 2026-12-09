@@ -23,6 +23,8 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://ecommerce:ecommerce@localhost:5432/ecommerce_test
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-secret-not-for-production-32-characters
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -11,14 +11,17 @@
     "test:db": "node --env-file-if-exists=.env.local --import tsx --test src/db/*.test.ts"
   },
   "dependencies": {
+    "better-auth": "^1.7.30",
     "next": "16.4.6",
     "node-pg-migrate": "^7.6.1",
+    "nodemailer": "^10.6.5",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

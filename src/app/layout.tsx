@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ecommerce | Plataforma multitienda",
-  description: "Una plataforma de comercio electrónico para negocios.",
+  title: "Comercio | Tu negocio, en línea",
+  description: "Creá y administrá la tienda online de tu negocio.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
